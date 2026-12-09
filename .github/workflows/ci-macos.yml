@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      # macOS runners are scarce: jobs left waiting in the runner queue get dropped ("not acquired
+      # by Runner"), so the matrix starts only a few at a time and holds the rest itself.
+      max-parallel: 4
       matrix:
         include:
           - { case: example,                        isolated: "OFF" }
