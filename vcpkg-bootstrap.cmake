@@ -1114,6 +1114,16 @@ function(_vcpkg_bootstrap_activate root)
   set(VCPKG_BOOTSTRAP_ROOT "${root}" CACHE INTERNAL "vcpkg root used by vcpkg-bootstrap")
 endfunction()
 
+# CMake 4.5+ initializes CMAKE_TOOLCHAIN_FILE of try_compile projects (the compiler checks of
+# project(), and those of vcpkg's detect_compiler and port builds, which inherit the environment)
+# from ENV{CMAKE_TOOLCHAIN_FILE}. A value other than the toolchain in use makes them fail with
+# "Failed to generate test project build system", so the variable is set to that toolchain.
+function(_vcpkg_bootstrap_align_env_toolchain toolchain)
+  if(NOT "$ENV{CMAKE_TOOLCHAIN_FILE}" STREQUAL "")
+    set(ENV{CMAKE_TOOLCHAIN_FILE} "${toolchain}")
+  endif()
+endfunction()
+
 function(_vcpkg_bootstrap_main)
   if(VCPKG_BOOTSTRAP_DISABLE)
     message(STATUS "[vcpkg-bootstrap] Disabled (VCPKG_BOOTSTRAP_DISABLE).")
@@ -1165,6 +1175,7 @@ function(_vcpkg_bootstrap_main)
     string(REGEX REPLACE "/scripts/buildsystems/vcpkg\\.cmake$" "" _root "${_user_toolchain}")
     message(STATUS "[vcpkg-bootstrap] Using the vcpkg toolchain given by the user: ${_user_toolchain}")
     _vcpkg_bootstrap_check_external("${_root}")
+    _vcpkg_bootstrap_align_env_toolchain("${_user_toolchain}")
     _vcpkg_bootstrap_activate("${_root}")
     _vcpkg_bootstrap_register_provider()
     return()
@@ -1381,6 +1392,7 @@ function(_vcpkg_bootstrap_main)
   set(_VCPKG_BOOTSTRAP_FROM_ENV ${_from_env} CACHE INTERNAL "")
   set(_VCPKG_BOOTSTRAP_MANAGED ${_managed} CACHE INTERNAL "")
   set(CMAKE_TOOLCHAIN_FILE "${_toolchain}" CACHE FILEPATH "vcpkg toolchain (set by vcpkg-bootstrap)" FORCE)
+  _vcpkg_bootstrap_align_env_toolchain("${_toolchain}")
 
   _vcpkg_bootstrap_activate("${_root}")
   _vcpkg_bootstrap_register_provider()
